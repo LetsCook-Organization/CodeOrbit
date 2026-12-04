@@ -9,6 +9,7 @@ import {
   escapeHTML,
   formatDate,
   formatRelativeTime,
+  formatDuration,
   daysUntil,
   formatDaysUntil,
   toLocalISO,
@@ -536,5 +537,51 @@ describe('weeklyRecap', () => {
     assert.equal(r.minutes, 0);
     assert.equal(r.bestDay, null);
     assert.equal(r.topSkill, null);
+  });
+});
+
+describe('formatRelativeTime', () => {
+  test('formats today, yesterday, and recent past dates', t => {
+    freezeTime(t, localNoon(2026, 11, 7));
+    assert.equal(formatRelativeTime('2026-11-07'), 'Today');
+    assert.equal(formatRelativeTime('2026-11-06'), 'Yesterday');
+    assert.equal(formatRelativeTime('2026-11-04'), '3 days ago');
+  });
+
+  test('formats one week ago and falls back to a calendar date for older dates', t => {
+    freezeTime(t, localNoon(2026, 11, 7));
+    assert.equal(formatRelativeTime('2026-10-31'), '1 week ago');
+    assert.equal(formatRelativeTime('2026-10-24'), 'Oct 24, 2026');
+  });
+
+  test('formats future dates', t => {
+    freezeTime(t, localNoon(2026, 11, 7));
+    assert.equal(formatRelativeTime('2026-11-08'), 'Tomorrow');
+    assert.equal(formatRelativeTime('2026-11-10'), 'In 3 days');
+  });
+
+  test('handles empty and invalid values safely', t => {
+    freezeTime(t, localNoon(2026, 11, 7));
+    assert.equal(formatRelativeTime(''), '');
+    assert.equal(formatRelativeTime(null), '');
+    assert.equal(formatRelativeTime('not-a-date'), 'Invalid date');
+  });
+});
+
+describe('formatDuration', () => {
+  test('formats minutes, whole hours, and combined hours and minutes', () => {
+    assert.equal(formatDuration(0), '0m');
+    assert.equal(formatDuration(1), '1m');
+    assert.equal(formatDuration(45), '45m');
+    assert.equal(formatDuration(60), '1h');
+    assert.equal(formatDuration(90), '1h 30m');
+    assert.equal(formatDuration(120), '2h');
+    assert.equal(formatDuration(135), '2h 15m');
+  });
+
+  test('treats empty and non-numeric values as zero', () => {
+    for (const value of [null, undefined, NaN, 'invalid']) {
+      assert.equal(formatDuration(value), '0m');
+    }
   });
 });
